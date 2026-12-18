@@ -52,7 +52,9 @@ jobs:
         run: |
           mkdir -p release
           cp app/build/outputs/apk/release/app-release.apk release/VFB-Recovery-v1.0.0.apk
-          sha256sum release/VFB-Recovery-v1.0.0.apk > release/VFB-Recovery-v1.0.0.apk.sha256
+          cd release
+          sha256sum VFB-Recovery-v1.0.0.apk > VFB-Recovery-v1.0.0.apk.sha256
+          cd ..
           ls -lh release
 
       - name: Upload build artifact
@@ -68,9 +70,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
         run: |
-          gh release create "$TAG_NAME" \
-            release/VFB-Recovery-v1.0.0.apk \
-            release/VFB-Recovery-v1.0.0.apk.sha256 \
-            --title "VFB-Recovery v1.0.0" \
-            --notes-file RELEASE_NOTES.md \
-            --latest
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" \
+              release/VFB-Recovery-v1.0.0.apk \
+              release/VFB-Recovery-v1.0.0.apk.sha256 \
+              --clobber
+          else
+            gh release create "$TAG_NAME" \
+              release/VFB-Recovery-v1.0.0.apk \
+              release/VFB-Recovery-v1.0.0.apk.sha256 \
+              --title "VFB-Recovery v1.0.0" \
+              --notes-file RELEASE_NOTES.md \
+              --latest
+          fi
