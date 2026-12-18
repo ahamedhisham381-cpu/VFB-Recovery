@@ -6,6 +6,35 @@ VFB-Recovery is designed to preserve access to valuable or difficult-to-replace 
 
 > Project status: **Early development.** The repository currently establishes the project; implementation, tooling, and usage instructions will be added as the toolkit grows.
 
+## Android app
+
+The repository includes a native Android app that provides an initial recovery and compatibility-testing workflow:
+
+- Select an APK with Android's document picker
+- Analyze package name, app label, versions, SDK requirements, permissions, activities, DEX files, assets, and native libraries
+- Compare APK SDK and ABI requirements with the current device
+- Generate a human-readable compatibility report
+- Install the selected APK through Android Package Installer
+- Launch the installed app for a manual runtime test
+- Share reports with text and file sharing
+- Display device model, Android version, API level, architectures, and emulator detection
+
+### Runtime and emulator limits
+
+Android intentionally prevents apps from reading private logs or runtime state belonging to another app. VFB-Recovery therefore provides launch testing and static compatibility analysis; it does not claim to provide unrestricted crash logs or nested emulation. A real-device or emulator/ADB workflow is still required for detailed crash and log review.
+
+### Using the app
+
+1. Install the latest release APK.
+2. Allow the app to install unknown applications if Android requests it.
+3. Choose **Select & Analyze APK** and select a local APK.
+4. Review the generated compatibility report.
+5. Choose **Install Selected APK** and complete the system package installer prompt.
+6. Choose **Launch Runtime Test**, then observe the app for crashes, freezes, missing features, or hardware failures.
+7. Use **Share Report** to save or send the findings.
+
+Only analyze or install software that you own or are authorized to test.
+
 ## What VFB-Recovery aims to help with
 
 - **Recover original APK assets** from damaged, incomplete, or unavailable app packages
@@ -63,6 +92,16 @@ Before contributing a fix or utility, include:
 - Steps to reproduce the issue
 - The intended behavior of the repair
 - Test devices or configurations used for verification
+
+## Building
+
+The Android project uses Java 17 and Gradle. The recommended build route is GitHub Actions:
+
+1. Push a tag such as `v1.0.0`, or run the **Build and release APK** workflow manually.
+2. The workflow builds a signed release APK.
+3. Download the APK and checksum from the generated GitHub release or workflow artifacts.
+
+The workflow generates an ephemeral signing key for each build. This keeps private signing material out of the repository while producing an installable release APK. For a production publishing key, configure GitHub Actions secrets and update `app/build.gradle` to use them.
 
 ## License
 

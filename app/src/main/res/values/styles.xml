@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VFBRecovery" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#2F80ED</item>
+        <item name="android:colorPrimary">#17233C</item>
+        <item name="android:statusBarColor">#17233C</item>
+        <item name="android:navigationBarColor">#17233C</item>
+    </style>
+</resources>
