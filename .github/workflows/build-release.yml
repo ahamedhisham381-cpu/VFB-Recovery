@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.1.0' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -27,59 +29,76 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
-      - name: Generate release signing key
+      - name: Restore persistent release signing key
+        env:
+          VFB_RELEASE_KEYSTORE_BASE64: ${{ secrets.VFB_RELEASE_KEYSTORE_BASE64 }}
+          VFB_RELEASE_STORE_PASSWORD: ${{ secrets.VFB_RELEASE_STORE_PASSWORD }}
+          VFB_RELEASE_KEY_ALIAS: ${{ secrets.VFB_RELEASE_KEY_ALIAS }}
+          VFB_RELEASE_KEY_PASSWORD: ${{ secrets.VFB_RELEASE_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair \
-            -keystore "$RUNNER_TEMP/vfb-release.jks" \
-            -storepass vfb-recovery-release \
-            -keypass vfb-recovery-release \
-            -alias vfb-recovery \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=VFB Recovery, OU=Development, O=VFB Recovery, L=Unknown, ST=Unknown, C=US" \
-            -noprompt
+          if [ -n "$VFB_RELEASE_KEYSTORE_BASE64" ]; then
+            if [ -z "$VFB_RELEASE_STORE_PASSWORD" ] || [ -z "$VFB_RELEASE_KEY_ALIAS" ] || [ -z "$VFB_RELEASE_KEY_PASSWORD" ]; then
+              echo "::error::Configure all four VFB_RELEASE_* signing secrets together."
+              exit 1
+            fi
+            printf '%s' "$VFB_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/vfb-release.jks"
+            echo "Using the configured persistent release signing key."
+          else
+            echo "::warning::No persistent signing key is configured; this build cannot update another build signed with a different key."
+            keytool -genkeypair \
+              -keystore "$RUNNER_TEMP/vfb-release.jks" \
+              -storepass vfb-recovery-ci-release \
+              -keypass vfb-recovery-ci-release \
+              -alias vfb-recovery-ephemeral \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=VFB Recovery, OU=Development, O=VFB Recovery, C=US" \
+              -noprompt
+          fi
+          chmod 600 "$RUNNER_TEMP/vfb-release.jks"
 
       - name: Build signed release APK
         env:
           VFB_RELEASE_KEYSTORE: ${{ runner.temp }}/vfb-release.jks
-          VFB_RELEASE_STORE_PASSWORD: vfb-recovery-release
-          VFB_RELEASE_KEY_ALIAS: vfb-recovery
-          VFB_RELEASE_KEY_PASSWORD: vfb-recovery-release
+          VFB_RELEASE_STORE_PASSWORD: ${{ secrets.VFB_RELEASE_STORE_PASSWORD || 'vfb-recovery-ci-release' }}
+          VFB_RELEASE_KEY_ALIAS: ${{ secrets.VFB_RELEASE_KEY_ALIAS || 'vfb-recovery-ephemeral' }}
+          VFB_RELEASE_KEY_PASSWORD: ${{ secrets.VFB_RELEASE_KEY_PASSWORD || 'vfb-recovery-ci-release' }}
         run: gradle assembleRelease
+
+      - name: Test APK manifest analyzer
+        run: |
+          mkdir -p "$RUNNER_TEMP/vfb-tests"
+          javac -d "$RUNNER_TEMP/vfb-tests" \
+            app/src/main/java/com/vfb/recovery/BinaryManifest.java \
+            app/src/main/java/com/vfb/recovery/ApkAnalyzer.java \
+            app/src/test/java/com/vfb/recovery/BinaryManifestFixtureTest.java
+          java -cp "$RUNNER_TEMP/vfb-tests" com.vfb.recovery.BinaryManifestFixtureTest
 
       - name: Prepare release asset
         run: |
           mkdir -p release
-          cp app/build/outputs/apk/release/app-release.apk release/VFB-Recovery-v1.0.0.apk
+          cp app/build/outputs/apk/release/app-release.apk "release/VFB-Recovery-${RELEASE_TAG}.apk"
           cd release
-          sha256sum VFB-Recovery-v1.0.0.apk > VFB-Recovery-v1.0.0.apk.sha256
+          sha256sum "VFB-Recovery-${RELEASE_TAG}.apk" > "VFB-Recovery-${RELEASE_TAG}.apk.sha256"
           cd ..
           ls -lh release
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VFB-Recovery-v1.0.0
-          path: |
-            release/VFB-Recovery-v1.0.0.apk
-            release/VFB-Recovery-v1.0.0.apk.sha256
+          name: VFB-Recovery-${{ github.ref_type == 'tag' && github.ref_name || 'v1.1.0' }}
+          path: release/*
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.0' }}
         run: |
-          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" \
-              release/VFB-Recovery-v1.0.0.apk \
-              release/VFB-Recovery-v1.0.0.apk.sha256 \
-              --clobber
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release/* --clobber
           else
-            gh release create "$TAG_NAME" \
-              release/VFB-Recovery-v1.0.0.apk \
-              release/VFB-Recovery-v1.0.0.apk.sha256 \
-              --title "VFB-Recovery v1.0.0" \
+            gh release create "$RELEASE_TAG" release/* \
+              --title "VFB-Recovery ${RELEASE_TAG}" \
               --notes-file RELEASE_NOTES.md \
               --latest
           fi

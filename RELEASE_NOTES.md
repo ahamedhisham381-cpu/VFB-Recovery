@@ -1,35 +1,31 @@
-# VFB-Recovery v1.0.0
+# VFB-Recovery v1.1.0
 
-## Summary
+## What's new
 
-VFB-Recovery v1.0.0 is the initial Android release of a legacy APK analysis and compatibility-testing utility.
+- Refreshed the Android app with a custom VFB Recovery launcher icon and a redesigned interface.
+- Added an in-app Android binary manifest decoder for APK inspection.
+- Added actionable compatibility checks for minimum/target SDK, legacy permissions and storage, exported components, native CPU architectures, DEX contents, and signing indicators.
+- Added a prioritized findings view with practical next steps.
+- Expanded reports with package, archive, permissions, activity, device, and compatibility details; reports can be shared as Markdown.
+- Improved installation feedback and the handoff for launching an installed app.
+- Added an automated fixture test for binary manifest decoding and APK analysis.
+- Added support for a persistent signing key in repository Actions secrets.
 
-## Included
+## Important upgrade note
 
-- Select and analyze APK files from device storage
-- Read package name, app label, version metadata, SDK requirements, permissions, activities, and DEX counts
-- Inspect APK assets and native-library ABIs
-- Compare APK SDK and architecture requirements against the current device
-- Install selected APKs with the Android Package Installer
-- Launch selected apps for manual runtime testing
-- Generate and share a text compatibility report
-- Report local device model, Android API level, architectures, and emulator status
+The original v1.0.0 workflow used a temporary signing key that was not retained. Android will not install this release as an update over v1.0.0. If v1.0.0 is installed, uninstall it before installing v1.1.0. This release workflow supports a persistent signing key when all four `VFB_RELEASE_*` repository Actions secrets are configured. Without those secrets, it generates a temporary key per build; versions signed by different keys require uninstalling the previous version before upgrading.
 
-## Platform limitations
+## Runtime limitations
 
-The Android platform restricts one app from reading another app's private crash logs or launching a nested Android emulator. Runtime testing requires the APK to be launched manually on the device, emulator, or test environment. The app clearly reports launch attempts but cannot claim that a crash-free launch proves full compatibility.
+Android does not let ordinary apps read another app's private crash logs, and VFB Recovery does not run a nested emulator. This version performs static analysis and launches installed apps for manual testing. Use Android Studio/ADB with a separate device or emulator session for detailed runtime logs.
+
+Static checks are best-effort indicators, not proof that an APK is safe, installable, or fully compatible. Keep an untouched copy of the original and only analyze software you are authorized to use.
 
 ## Installation
 
-1. Download `VFB-Recovery-v1.0.0.apk`.
-2. Open the APK on a compatible Android device.
-3. Allow installation from the browser or file manager if Android requests it.
-4. Use "Select & Analyze APK" to choose a local APK for review.
+1. Download `VFB-Recovery-v1.1.0.apk`.
+2. If upgrading from v1.0.0, uninstall that version first.
+3. Open the APK and allow installation from the file manager or browser if Android asks.
+4. Choose **Choose an APK to analyze** to inspect a local package.
 
-## Verification
-
-The accompanying `.sha256` file contains the SHA-256 checksum for the APK.
-
-## Responsible use
-
-Use VFB-Recovery only with APKs and data that you own or are authorized to analyze and modify. Keep original files and do not bypass licensing, DRM, authentication, or security controls.
+The accompanying `.sha256` asset contains the APK checksum.

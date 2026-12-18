@@ -1,11 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">VFB Recovery</string>
-    <string name="select_apk">Select &amp; Analyze APK</string>
-    <string name="install_apk">Install Selected APK</string>
-    <string name="launch_test">Launch Runtime Test</string>
-    <string name="share_report">Share Report</string>
-    <string name="device_info">Device &amp; Compatibility</string>
-    <string name="apk_analysis">APK Analysis</string>
-    <string name="status_ready">Ready. Select an APK to begin.</string>
+    <string name="brand_eyebrow">ANDROID APP COMPATIBILITY</string>
+    <string name="app_subtitle">Inspect. Understand. Test.</string>
+    <string name="device_card_title">This device</string>
+    <string name="analyze_title">APK analyzer</string>
+    <string name="analyze_description">See what is inside and spot compatibility risks before installing.</string>
+    <string name="select_apk">Choose an APK to analyze</string>
+    <string name="install_apk">Install APK</string>
+    <string name="launch_test">Launch test</string>
+    <string name="share_report">Share full report</string>
+    <string name="results_title">Analysis results</string>
+    <string name="status_ready">READY</string>
+    <string name="select_apk_hint">Your APK summary and actionable compatibility findings will appear here.</string>
+    <string name="disclaimer">Analysis is static. Always test carefully and keep the original APK.</string>
 </resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy">#15243B</color>
+    <color name="navy_deep">#101A2B</color>
+    <color name="accent">#30B7A8</color>
+    <color name="accent_dark">#087F78</color>
+    <color name="page_background">#F2F5FA</color>
+    <color name="text_primary">#19283D</color>
+    <color name="text_secondary">#617086</color>
+    <color name="text_muted">#8794A7</color>
+</resources>

@@ -2,36 +2,37 @@
 
 **A toolkit for recovering, repairing, and modernizing legacy Android APKs that only run on outdated hardware or older Android software.**
 
-VFB-Recovery is designed to preserve access to valuable or difficult-to-replace Android apps by diagnosing compatibility problems and producing versions that can run on newer devices. It will focus on practical recovery workflows for APKs affected by obsolete SDKs, removed APIs, unsupported architectures, stale dependencies, and old hardware assumptions.
+VFB-Recovery helps preserve access to valuable or difficult-to-replace Android apps by diagnosing compatibility problems and supporting recovery workflows for APKs affected by obsolete SDKs, removed APIs, unsupported architectures, stale dependencies, and old hardware assumptions.
 
-> Project status: **Early development.** The repository currently establishes the project; implementation, tooling, and usage instructions will be added as the toolkit grows.
+> Project status: **Early release.** APK inspection, compatibility reporting, installation, and launch testing are available. Automated APK repair and in-app emulation are not yet provided.
 
 ## Android app
 
-The repository includes a native Android app that provides an initial recovery and compatibility-testing workflow:
+The repository includes a native Android app with an APK inspection and compatibility-testing workflow:
 
 - Select an APK with Android's document picker
-- Analyze package name, app label, versions, SDK requirements, permissions, activities, DEX files, assets, and native libraries
+- Decode Android's compiled binary manifest and inspect package metadata, SDK requirements, permissions, activities, DEX files, assets, native libraries, and signing indicators
 - Compare APK SDK and ABI requirements with the current device
-- Generate a human-readable compatibility report
+- Flag compatibility risks such as legacy permission assumptions, storage behavior, architecture mismatch, unsigned packages, and filtered components without an explicit exported setting
+- Show actionable findings and suggested next steps
+- Generate and share a detailed Markdown report
 - Install the selected APK through Android Package Installer
 - Launch the installed app for a manual runtime test
-- Share reports with text and file sharing
-- Display device model, Android version, API level, architectures, and emulator detection
+- Display device model, Android version, API level, and supported architectures
 
 ### Runtime and emulator limits
 
-Android intentionally prevents apps from reading private logs or runtime state belonging to another app. VFB-Recovery therefore provides launch testing and static compatibility analysis; it does not claim to provide unrestricted crash logs or nested emulation. A real-device or emulator/ADB workflow is still required for detailed crash and log review.
+Android prevents ordinary apps from reading another app's private crash logs. VFB-Recovery provides static APK analysis and a launch handoff; it cannot monitor another app's private runtime state or host a nested Android emulator. For detailed crash logs, use Android Studio/ADB on a connected device or emulator. VFB-Recovery can be installed and used inside a separately launched emulator, but it does not emulate other apps itself.
 
 ### Using the app
 
 1. Install the latest release APK.
 2. Allow the app to install unknown applications if Android requests it.
-3. Choose **Select & Analyze APK** and select a local APK.
+3. Choose **Choose an APK to analyze** and select a local APK.
 4. Review the generated compatibility report.
-5. Choose **Install Selected APK** and complete the system package installer prompt.
-6. Choose **Launch Runtime Test**, then observe the app for crashes, freezes, missing features, or hardware failures.
-7. Use **Share Report** to save or send the findings.
+5. Choose **Install APK** and complete the system package installer prompt.
+6. Choose **Launch test**, then observe the app for crashes, freezes, missing features, or hardware failures.
+7. Use **Share full report** to save or send the findings.
 
 Only analyze or install software that you own or are authorized to test.
 
@@ -58,7 +59,7 @@ The exact workflow and tooling will depend on the app, source availability, and 
 
 ## Planned components
 
-The project may include utilities for:
+Future versions may add utilities for:
 
 - APK and manifest inspection
 - Source and resource extraction
@@ -97,11 +98,11 @@ Before contributing a fix or utility, include:
 
 The Android project uses Java 17 and Gradle. The recommended build route is GitHub Actions:
 
-1. Push a tag such as `v1.0.0`, or run the **Build and release APK** workflow manually.
+1. Push a tag such as `v1.1.0`, or run the **Build and release APK** workflow manually.
 2. The workflow builds a signed release APK.
 3. Download the APK and checksum from the generated GitHub release or workflow artifacts.
 
-The workflow generates an ephemeral signing key for each build. This keeps private signing material out of the repository while producing an installable release APK. For a production publishing key, configure GitHub Actions secrets and update `app/build.gradle` to use them.
+For repeatable upgrades, configure a persistent signing key in repository Actions secrets: `VFB_RELEASE_KEYSTORE_BASE64`, `VFB_RELEASE_STORE_PASSWORD`, `VFB_RELEASE_KEY_ALIAS`, and `VFB_RELEASE_KEY_PASSWORD`. The private key should never be committed to the repository. If these secrets are not configured, the workflow creates a temporary signing key for that build; APKs signed with different temporary keys cannot update each other, so the prior app must be uninstalled first.
 
 ## License
 
